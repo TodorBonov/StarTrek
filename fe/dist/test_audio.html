@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Test - Star Trek</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            color: #ffd700;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        button {
+            background: #ffd700;
+            color: #1e3c72;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #ffed4e;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background: rgba(0, 255, 0, 0.2); }
+        .error { background: rgba(255, 0, 0, 0.2); }
+        .info { background: rgba(0, 255, 255, 0.2); }
+        .audio-player {
+            margin: 20px 0;
+        }
+        .results {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        .troubleshooting {
+            background: rgba(255, 255, 0, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .troubleshooting h3 {
+            color: #ffd700;
+            margin-top: 0;
+        }
+        .troubleshooting ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Audio Test & Troubleshooting</h1>
+        
+        <div class="test-section">
+            <h2>Microphone Test</h2>
+            <button id="testMic">Test Microphone</button>
+            <div id="micStatus" class="status info">Click "Test Microphone" to check your microphone</div>
+        </div>
+
+        <div class="test-section">
+            <h2>Audio Recording Test</h2>
+            <button id="startRecord">🎤 Start Recording</button>
+            <button id="stopRecord" disabled>⏹️ Stop Recording</button>
+            <div id="recordStatus" class="status info">Click "Start Recording" to begin</div>
+            <div id="audioPlayer" class="audio-player" style="display: none;">
+                <audio id="audio" controls></audio>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>Speech Recognition Test</h2>
+            <button id="testRecognition">🧠 Test Speech Recognition</button>
+            <div id="recognitionStatus" class="status info">Record audio first, then test recognition</div>
+            <div id="recognitionResults" class="results" style="display: none;"></div>
+        </div>
+
+        <div class="troubleshooting">
+            <h3>🔧 Troubleshooting Tips</h3>
+            <ul>
+                <li><strong>Microphone Issues:</strong> Check if your microphone is enabled and not muted</li>
+                <li><strong>Browser Permissions:</strong> Ensure the browser has permission to access your microphone</li>
+                <li><strong>Audio Quality:</strong> Speak clearly and reduce background noise</li>
+                <li><strong>File Format:</strong> The app supports WAV, MP3, M4A, and other common formats</li>
+                <li><strong>Network:</strong> Speech recognition requires an internet connection</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h2>Backend Status</h2>
+            <button id="checkBackend">Check Backend Health</button>
+            <div id="backendStatus" class="status info">Click to check backend status</div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let audioBlob;
+
+        // Test microphone access
+        document.getElementById('testMic').addEventListener('click', async () => {
+            const status = document.getElementById('micStatus');
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                status.textContent = '✅ Microphone access granted!';
+                status.className = 'status success';
+                stream.getTracks().forEach(track => track.stop());
+            } catch (error) {
+                status.textContent = `❌ Microphone access denied: ${error.message}`;
+                status.className = 'status error';
+            }
+        });
+
+        // Start recording
+        document.getElementById('startRecord').addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    document.getElementById('audio').src = audioUrl;
+                    document.getElementById('audioPlayer').style.display = 'block';
+                    document.getElementById('recordStatus').textContent = '✅ Recording completed!';
+                    document.getElementById('recordStatus').className = 'status success';
+                };
+
+                mediaRecorder.start();
+                document.getElementById('startRecord').disabled = true;
+                document.getElementById('stopRecord').disabled = false;
+                document.getElementById('recordStatus').textContent = '🔴 Recording... Speak now!';
+                document.getElementById('recordStatus').className = 'status info';
+            } catch (error) {
+                document.getElementById('recordStatus').textContent = `❌ Recording failed: ${error.message}`;
+                document.getElementById('recordStatus').className = 'status error';
+            }
+        });
+
+        // Stop recording
+        document.getElementById('stopRecord').addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                document.getElementById('startRecord').disabled = false;
+                document.getElementById('stopRecord').disabled = true;
+            }
+        });
+
+        // Test speech recognition
+        document.getElementById('testRecognition').addEventListener('click', async () => {
+            if (!audioBlob) {
+                document.getElementById('recognitionStatus').textContent = '❌ Please record audio first!';
+                document.getElementById('recognitionStatus').className = 'status error';
+                return;
+            }
+
+            const status = document.getElementById('recognitionStatus');
+            const results = document.getElementById('recognitionResults');
+            
+            status.textContent = '🧠 Processing audio...';
+            status.className = 'status info';
+
+            try {
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'test_audio.wav');
+
+                const response = await fetch('http://localhost:5000/test_audio', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    status.textContent = '✅ Speech recognition successful!';
+                    status.className = 'status success';
+                    results.innerHTML = `
+                        <h3>Recognition Results:</h3>
+                        <p><strong>Text:</strong> ${data.text}</p>
+                        <p><strong>Message:</strong> ${data.message}</p>
+                    `;
+                    results.style.display = 'block';
+                } else {
+                    status.textContent = `❌ Speech recognition failed: ${data.error}`;
+                    status.className = 'status error';
+                    if (data.troubleshooting) {
+                        results.innerHTML = `
+                            <h3>Error Details:</h3>
+                            <p><strong>Error:</strong> ${data.error}</p>
+                            <h4>Troubleshooting Tips:</h4>
+                            <ul>
+                                ${data.troubleshooting.map(tip => `<li>${tip}</li>`).join('')}
+                            </ul>
+                        `;
+                        results.style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                status.textContent = `❌ Request failed: ${error.message}`;
+                status.className = 'status error';
+            }
+        });
+
+        // Check backend health
+        document.getElementById('checkBackend').addEventListener('click', async () => {
+            const status = document.getElementById('backendStatus');
+            try {
+                const response = await fetch('http://localhost:5000/health');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    status.textContent = `✅ Backend healthy: ${data.service}`;
+                    status.className = 'status success';
+                } else {
+                    status.textContent = `❌ Backend unhealthy: ${response.status}`;
+                    status.className = 'status error';
+                }
+            } catch (error) {
+                status.textContent = `❌ Backend unreachable: ${error.message}`;
+                status.className = 'status error';
+            }
+        });
+    </script>
+</body>
+</html>

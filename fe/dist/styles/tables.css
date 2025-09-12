@@ -1,0 +1,274 @@
+/* ========================================
+   Table Styles
+   Star Trek Voice-to-SQL Application
+   ======================================== */
+
+/* ========================================
+   Results Table
+   ======================================== */
+
+.results-table-container {
+  background: #fff;
+  padding: 20px;
+  border-radius: var(--border-radius-small);
+  border: 1px solid #e0e0e0;
+  margin-bottom: 20px;
+}
+
+.results-table-title {
+  margin: 0 0 15px 0;
+  color: var(--text-color);
+  font-size: var(--font-size-xl);
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: monospace;
+  font-size: var(--font-size-xs);
+  border: 1px solid #e0e0e0;
+}
+
+.results-table thead tr {
+  background: var(--primary-color);
+  color: var(--text-white);
+}
+
+.results-table th {
+  padding: 12px 8px;
+  text-align: left;
+  border: 1px solid #e0e0e0;
+  font-weight: 600;
+}
+
+.results-table tbody tr:nth-child(even) {
+  background: #f8f9fa;
+}
+
+.results-table tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.results-table td {
+  padding: 10px 8px;
+  border: 1px solid #e0e0e0;
+  text-align: left;
+}
+
+.results-table-info {
+  margin-top: 15px;
+  font-size: var(--font-size-sm);
+  color: var(--text-light);
+  text-align: center;
+  padding: 10px;
+  background: #f5f5f5;
+  border-radius: var(--border-radius-small);
+}
+
+/* ========================================
+   Question Section
+   ======================================== */
+
+.question-section {
+  background: #f8f9fa;
+  padding: 20px;
+  border-radius: var(--border-radius-small);
+  margin-bottom: 20px;
+  border-left: 4px solid var(--primary-color);
+}
+
+.question-title {
+  margin: 0 0 10px 0;
+  color: var(--text-color);
+  font-size: var(--font-size-xl);
+}
+
+.question-text {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  color: #555;
+  line-height: 1.6;
+}
+
+/* ========================================
+   SQL Section
+   ======================================== */
+
+.sql-section {
+  background: #e3f2fd;
+  padding: 20px;
+  border-radius: var(--border-radius-small);
+  margin-bottom: 20px;
+  border-left: 4px solid var(--accent-color);
+}
+
+.sql-title {
+  margin: 0 0 10px 0;
+  color: #1976d2;
+  font-size: var(--font-size-xl);
+}
+
+.sql-code {
+  background: #fff;
+  padding: 15px;
+  border-radius: var(--border-radius-small);
+  font-family: 'Courier New', monospace;
+  font-size: var(--font-size-xs);
+  color: var(--text-color);
+  border: 1px solid #bbdefb;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* ========================================
+   Compact Results Display
+   ======================================== */
+
+.compact-results {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 8px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: var(--font-size-xs);
+  max-height: 120px;
+  overflow-y: auto;
+  margin-left: 16px;
+  margin-bottom: var(--spacing-sm);
+}
+
+.compact-results-header {
+  font-weight: bold;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+}
+
+.compact-results-row {
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.compact-results-more {
+  font-style: italic;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+
+/* ========================================
+   Responsive Table
+   ======================================== */
+
+@media (max-width: 768px) {
+  .results-table-container {
+    padding: 15px;
+  }
+  
+  .results-table {
+    font-size: 10px;
+  }
+  
+  .results-table th,
+  .results-table td {
+    padding: 6px 4px;
+  }
+  
+  .question-section,
+  .sql-section {
+    padding: 15px;
+  }
+  
+  .question-title,
+  .sql-title {
+    font-size: var(--font-size-lg);
+  }
+  
+  .question-text {
+    font-size: var(--font-size-md);
+  }
+  
+  .sql-code {
+    font-size: 10px;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .results-table-container {
+    padding: 10px;
+  }
+  
+  .results-table {
+    font-size: 9px;
+  }
+  
+  .results-table th,
+  .results-table td {
+    padding: 4px 2px;
+  }
+  
+  .question-section,
+  .sql-section {
+    padding: 10px;
+  }
+  
+  .question-title,
+  .sql-title {
+    font-size: var(--font-size-md);
+  }
+  
+  .question-text {
+    font-size: var(--font-size-sm);
+  }
+  
+  .sql-code {
+    font-size: 9px;
+    padding: 8px;
+  }
+}
+
+/* ========================================
+   Table Loading States
+   ======================================== */
+
+.table-loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-light);
+}
+
+.table-loading::before {
+  content: "⏳";
+  display: block;
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+
+.table-empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-light);
+}
+
+.table-empty::before {
+  content: "📊";
+  display: block;
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+
+.table-error {
+  text-align: center;
+  padding: 40px;
+  color: var(--error-color);
+  background: rgba(244, 67, 54, 0.1);
+  border-radius: var(--border-radius-small);
+  border: 1px solid rgba(244, 67, 54, 0.3);
+}
+
+.table-error::before {
+  content: "❌";
+  display: block;
+  font-size: 24px;
+  margin-bottom: 10px;
+}

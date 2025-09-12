@@ -1,0 +1,28 @@
+{
+  "name": "startrek-voice-to-sql-frontend",
+  "version": "1.0.0",
+  "description": "Star Trek Voice-to-SQL Frontend - Modular Architecture",
+  "main": "src/index.html",
+  "scripts": {
+    "build": "npm run copy-assets && npm run copy-src",
+    "copy-assets": "mkdir -p dist/assets && cp -r src/assets/* dist/assets/ 2>/dev/null || true",
+    "copy-src": "cp -r src/* dist/",
+    "serve": "npx http-server dist -p 8080 -c-1",
+    "dev": "npm run build && npm run serve",
+    "clean": "rm -rf dist && mkdir dist",
+    "rebuild": "npm run clean && npm run build"
+  },
+  "keywords": [
+    "voice-to-sql",
+    "angular",
+    "modular",
+    "frontend",
+    "star-trek"
+  ],
+  "author": "Star Trek Development Team",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,80 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15
+    container_name: startrek-postgres
+    environment:
+      POSTGRES_DB: startrek_db
+      POSTGRES_USER: startrek_user
+      POSTGRES_PASSWORD: startrek_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db_init:/docker-entrypoint-initdb.d
+    networks:
+      - startrek-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U startrek_user -d startrek_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend Python Service
+  backend:
+    build: 
+      context: ./be
+      dockerfile: Dockerfile
+    container_name: startrek-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    env_file:
+      - ./docker.env
+    volumes:
+      - ./be/uploads:/app/uploads
+      - ./be:/app
+    networks:
+      - startrek-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend Nginx Service
+  frontend:
+    build: 
+      context: ./fe
+      dockerfile: Dockerfile
+    container_name: startrek-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - startrek-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+networks:
+  startrek-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local

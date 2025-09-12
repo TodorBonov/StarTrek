@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Recording Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #1976D2;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .recording {
+            background: #d32f2f !important;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+        }
+        .log {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Voice Recording Test</h1>
+        <p>This page tests the voice recording functionality independently.</p>
+        
+        <div class="status" id="status">
+            <strong>Status:</strong> Ready to record
+        </div>
+        
+        <div>
+            <button id="btnRecord">🎤 Start Recording</button>
+            <button id="btnSubmit" disabled>📤 Submit Recording</button>
+            <button id="btnStop" disabled>⏹️ Stop Recording</button>
+        </div>
+        
+        <div class="status">
+            <strong>Transcribed Text:</strong>
+            <textarea id="transcribedText" rows="4" style="width: 100%; margin-top: 10px; padding: 10px;" placeholder="Transcribed text will appear here..."></textarea>
+        </div>
+        
+        <div class="status">
+            <strong>Debug Log:</strong>
+            <div class="log" id="debugLog"></div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let stream = null;
+        let isRecording = false;
+
+        const btnRecord = document.getElementById('btnRecord');
+        const btnSubmit = document.getElementById('btnSubmit');
+        const btnStop = document.getElementById('btnStop');
+        const status = document.getElementById('status');
+        const transcribedText = document.getElementById('transcribedText');
+        const debugLog = document.getElementById('debugLog');
+
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            debugLog.innerHTML += `[${timestamp}] ${message}\n`;
+            debugLog.scrollTop = debugLog.scrollHeight;
+            console.log(message);
+        }
+
+        function updateStatus(message, type = 'info') {
+            status.innerHTML = `<strong>Status:</strong> ${message}`;
+            status.style.background = type === 'error' ? '#ffebee' : 
+                                    type === 'success' ? '#e8f5e8' : '#e3f2fd';
+            status.style.borderLeftColor = type === 'error' ? '#f44336' : 
+                                         type === 'success' ? '#4caf50' : '#2196F3';
+        }
+
+        function startRecording() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateStatus('Voice recording not supported in this browser', 'error');
+                return;
+            }
+
+            log('🎤 Starting voice recording...');
+            updateStatus('Requesting microphone access...');
+
+            navigator.mediaDevices.getUserMedia({ 
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    sampleRate: 44100
+                } 
+            })
+            .then(audioStream => {
+                stream = audioStream;
+                
+                // Get supported MIME types
+                const mimeTypes = [
+                    'audio/webm;codecs=opus',
+                    'audio/webm',
+                    'audio/mp4',
+                    'audio/wav',
+                    'audio/ogg;codecs=opus',
+                    'audio/ogg'
+                ];
+                
+                let selectedMimeType = null;
+                for (const mimeType of mimeTypes) {
+                    if (MediaRecorder.isTypeSupported(mimeType)) {
+                        selectedMimeType = mimeType;
+                        break;
+                    }
+                }
+                
+                if (!selectedMimeType) {
+                    throw new Error('No supported audio format found');
+                }
+                
+                log(`🎤 Using audio format: ${selectedMimeType}`);
+                
+                mediaRecorder = new MediaRecorder(audioStream, { mimeType: selectedMimeType });
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        audioChunks.push(event.data);
+                        log(`📦 Audio chunk received: ${event.data.size} bytes`);
+                    }
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    log('🎤 MediaRecorder stopped, processing audio...');
+                    if (audioChunks.length > 0) {
+                        const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
+                        log(`🎤 Audio recorded: ${audioBlob.size} bytes, type: ${mediaRecorder.mimeType}`);
+                        
+                        try {
+                            await transcribeAudio(audioBlob);
+                        } catch (error) {
+                            log(`❌ Transcription failed: ${error.message}`);
+                            updateStatus('Transcription failed', 'error');
+                        }
+                    } else {
+                        log('⚠️ No audio chunks available');
+                        updateStatus('No audio recorded', 'error');
+                    }
+                    
+                    // Clean up
+                    audioChunks = [];
+                    if (stream) {
+                        stream.getTracks().forEach(track => track.stop());
+                        stream = null;
+                    }
+                    
+                    isRecording = false;
+                    btnRecord.disabled = false;
+                    btnSubmit.disabled = true;
+                    btnStop.disabled = true;
+                    btnRecord.textContent = '🎤 Start Recording';
+                    btnRecord.classList.remove('recording');
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                updateStatus('Recording...', 'success');
+                btnRecord.disabled = true;
+                btnSubmit.disabled = false;
+                btnStop.disabled = false;
+                btnRecord.textContent = '🔴 Recording...';
+                btnRecord.classList.add('recording');
+                
+                log('✅ Recording started successfully');
+                
+            })
+            .catch(err => {
+                log(`❌ Error accessing microphone: ${err.message}`);
+                updateStatus(`Microphone error: ${err.message}`, 'error');
+            });
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                log('🎤 Manually stopping recording...');
+                mediaRecorder.stop();
+            }
+        }
+
+        function submitRecording() {
+            if (mediaRecorder && isRecording) {
+                log('📤 Submitting recording for transcription...');
+                btnSubmit.disabled = true;
+                btnSubmit.textContent = 'Processing...';
+                mediaRecorder.stop();
+            }
+        }
+
+        async function transcribeAudio(audioBlob) {
+            try {
+                log('🔄 Starting transcription...');
+                updateStatus('Transcribing audio...', 'info');
+                
+                const formData = new FormData();
+                const filename = `recording.${audioBlob.type.split('/')[1]}`;
+                formData.append('audio', audioBlob, filename);
+                
+                log(`📤 Sending to /api/transcribe: ${filename}, ${audioBlob.size} bytes`);
+                
+                const response = await fetch('/api/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                log(`📡 Response: ${response.status} ${response.statusText}`);
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(errorData.error || `HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                log(`✅ Transcription successful: "${data.text}"`);
+                
+                transcribedText.value = data.text || '';
+                updateStatus('Transcription completed!', 'success');
+                
+            } catch (err) {
+                log(`❌ Transcription error: ${err.message}`);
+                updateStatus(`Transcription failed: ${err.message}`, 'error');
+                throw err;
+            }
+        }
+
+        // Button event listeners
+        btnRecord.onclick = startRecording;
+        btnStop.onclick = stopRecording;
+        btnSubmit.onclick = submitRecording;
+
+        // Initialize
+        log('🚀 Voice recording test page loaded');
+        updateStatus('Ready to record');
+    </script>
+</body>
+</html>
